@@ -1,9 +1,9 @@
 {
-  "defaultProvider": "openai",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
   "defaultThinkingLevel": "high",
   "enabledModels": [
-    "openai/gpt-6.1-sol"
+    "opencode-go/deepseek-v4.1-flash"
   ],
   "skills": [
     "!**/.pi/agent/skills/**",
