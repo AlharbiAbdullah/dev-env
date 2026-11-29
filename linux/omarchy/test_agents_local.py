@@ -7,8 +7,10 @@
 
 import importlib.machinery
 import importlib.util
+import io
 import json
 import sqlite3
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -219,6 +221,76 @@ def test_console_go_windows_meter_share_and_dollars(agents):
     assert [w["detail"] for w in windows] == ["$0.07 of $12.00", "$0.21 of $30.00", "$0.21 of $60.00"]
     assert [w["percent"] for w in windows] == pytest.approx([0.006010734167, 0.007078707, 0.0035393535])
     assert windows[0]["resetsAt"] == "2026-11-01T02:58:12.000Z"
+
+
+GO_USAGE = {"usage": {
+    "rolling": {"percent": 10, "resetsAt": "2026-11-01T02:58:12.000Z"},
+    "weekly": {"percent": 20, "resetsAt": "2026-11-02T00:00:00.000Z"},
+    "monthly": {"percent": 30, "resetsAt": "2026-11-30T12:11:21.000Z"},
+}}
+
+
+def fake_go(monkeypatch, agents, op, console=None):
+    """Fake op, Console sign-in and network; returns the op argv and request lists."""
+    calls, requests = [], []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        return op(argv)
+
+    def urlopen(request, timeout=None):
+        requests.append(request)
+        if request.full_url == agents.GO_STATUS_URL:
+            return io.BytesIO(json.dumps({"access": {"meters": {"fiveHour": {
+                "limitMicroCents": "1200000000", "usedMicroCents": "7212881"}}}}).encode())
+        return io.BytesIO(json.dumps(GO_USAGE).encode())
+
+    monkeypatch.setattr(agents, "opencode_console", lambda: console)
+    monkeypatch.setattr(agents.subprocess, "run", run)
+    monkeypatch.setattr(agents.urllib.request, "urlopen", urlopen)
+    return calls, requests
+
+
+def test_go_fallback_reads_the_key_with_op_read(agents, monkeypatch):
+    # No Console sign-in: the key comes from `op read` for this call only.
+    calls, requests = fake_go(
+        monkeypatch, agents, lambda argv: subprocess.CompletedProcess(argv, 0, stdout="fake-go-key"))
+    windows = agents.opencode_go_limits()
+    assert calls == [["op", "read", "--no-newline", agents.GO_KEY_REF]]
+    assert requests[0].get_header("Authorization") == "Bearer fake-go-key"
+    assert len(windows) == 3
+
+
+def test_go_console_sign_in_never_calls_op(agents, monkeypatch):
+    calls, _ = fake_go(monkeypatch, agents, lambda argv: pytest.fail("op called"),
+                       console=("fake-access", "fake-org"))
+    assert agents.opencode_go_limits()
+    assert calls == []
+
+
+def raise_(error):
+    raise error
+
+
+@pytest.mark.parametrize("op", [
+    lambda argv: raise_(subprocess.CalledProcessError(1, argv, "fake-go-key", "fake-go-key")),
+    lambda argv: raise_(subprocess.TimeoutExpired(argv, 15, "fake-go-key", "fake-go-key")),
+    lambda argv: raise_(FileNotFoundError("op")),
+    lambda argv: subprocess.CompletedProcess(argv, 0, stdout="", stderr="fake-go-key"),
+], ids=["failed", "timeout", "missing", "empty"])
+def test_go_op_failure_means_no_card(agents, monkeypatch, capsys, op):
+    calls, requests = fake_go(monkeypatch, agents, op)
+    assert agents.opencode_go_limits() == []
+    assert len(calls) == 1
+    assert requests == []
+    captured = capsys.readouterr()
+    assert "fake-go-key" not in captured.out + captured.err
+
+
+def test_go_key_has_no_cache_file():
+    source = SCRIPT.read_text()
+    assert "op-OPENCODE_GO_KEY" not in source
+    assert "RUNTIME" not in source
 
 
 def test_agy_keeps_general_gemini_week_and_argon_week_separate(agents, tmp_path, monkeypatch):

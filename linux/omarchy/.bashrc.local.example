@@ -1,16 +1,11 @@
-# Copy to ~/.bashrc.local and fill in real values.
-# ~/.bashrc.local is gitignored — secrets live here, never in the repo.
-# Secrets come from 1Password via the op CLI (ruling 2026-09-09: 1Password holds every
-# secret, password and API key; nothing in plaintext on disk). Cached in the per-boot RAM
-# dir so only the first shell after boot pays the op call.
-__op_env() {  # __op_env VAR 'op://vault/item/field'
-  local f="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/op-$1" t=()
-  command -v timeout >/dev/null && t=(timeout 15)
-  if [[ ! -s $f ]] && command -v op >/dev/null; then
-    ( umask 077; "${t[@]}" op read --no-newline "$2" >"$f.tmp" 2>/dev/null && [[ -s $f.tmp ]] && mv "$f.tmp" "$f" || rm -f "$f.tmp" )
-  fi
-  [[ -s $f ]] && export "$1"="$(<"$f")"
-}
-__op_env OPENROUTER_API_KEY 'op://Abdullah/OpenRouter API key/credential'
-# OpenCode Go quota for the agents bar panel (agents-local reads this cache).
-__op_env OPENCODE_GO_KEY 'op://Abdullah/opencode-api-key/password'
+# Machine-local settings. Gitignored (*.local). Sourced by ~/.bashrc on startup.
+# Secrets stay in 1Password (ruling 2026-09-09). Nothing here exports a key: a command that
+# needs one gets it for its own process through the official CLI, for example
+#   OPENROUTER_API_KEY='op://Abdullah/OpenRouter API key/credential' op run -- <command>
+# 1Password service account token, loaded once per boot by ~/helm/12-system/tools/op/login.sh.
+# With it set, op reads the Abdullah vault with no popup. Docs: ~/helm/12-system/tools/op/README.md
+if [[ -z ${OP_SERVICE_ACCOUNT_TOKEN:-} ]]; then
+  __op_sa=$(systemctl --user show-environment 2>/dev/null | sed -n 's/^OP_SERVICE_ACCOUNT_TOKEN=//p')
+  [[ -n $__op_sa ]] && export OP_SERVICE_ACCOUNT_TOKEN=$__op_sa
+  unset __op_sa
+fi

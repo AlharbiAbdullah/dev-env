@@ -52,9 +52,8 @@ RETIRED = ["pi", "opencode", "agy", "codex-cli"]
 AGY_BIN = shutil.which("agy") or str(Path.home() / ".local" / "bin" / "agy")
 CODEX_BIN = shutil.which("codex") or str(Path.home() / ".local" / "share" / "mise" / "shims" / "codex")
 CLAUDE_COLLECTOR = shutil.which("omarchy-agent-usage-claude") or "/usr/share/omarchy/bin/omarchy-agent-usage-claude"
-# Filled by `__op_env OPENCODE_GO_KEY` in ~/.bashrc.local (per-boot RAM, 0700 dir).
-RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
-GO_KEY = RUNTIME / "op-OPENCODE_GO_KEY"
+# OpenCode Go key, read from 1Password only when the Console sign-in is missing.
+GO_KEY_REF = "op://Abdullah/opencode-api-key/password"
 GO_USAGE_URL = "https://opencode.ai/inference/go/v1/usage"
 # The Console knows the Go plan in dollars; the key endpoint rounds the share
 # to a whole percent, so a used-up day still reads 0 there.
@@ -631,9 +630,8 @@ def opencode_go_limits():
 
     The Console status carries each window's meter in dollars, so the share is
     exact: the Go key's usage endpoint rounds it to a whole percent. Without a
-    Console sign-in the key endpoint still answers, from the RAM cache a shell's
-    `__op_env` fills; the timer never calls op itself. No sign-in and no key
-    means no card.
+    Console sign-in the key endpoint still answers, with the Go key, read by
+    `op read` for this call only. No sign-in and no key means no card.
     """
     session = opencode_console()
     if session:
@@ -654,10 +652,16 @@ def opencode_go_limits():
         except Exception:
             pass
     try:
+        key = subprocess.run(
+            ["op", "read", "--no-newline", GO_KEY_REF],
+            capture_output=True, text=True, timeout=15, check=True,
+        ).stdout.strip()
+        if not key:
+            return []
         request = urllib.request.Request(
             GO_USAGE_URL,
             headers={
-                "Authorization": f"Bearer {GO_KEY.read_text().strip()}",
+                "Authorization": f"Bearer {key}",
                 # Go refuses a generic library user agent (403), as its docs ask.
                 "User-Agent": "agents-local/1.0",
             },

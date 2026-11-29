@@ -27,8 +27,9 @@ Both machines use **bash** with starship, zoxide, fzf, eza and git shortcuts.
 
 ## Secrets
 
-Secrets live in 1Password and load through `__op_env`. The shell sources the
-machine-local `~/.bashrc.local` file. Its tracked example contains only 1Password references.
+Secrets live in 1Password. Nothing exports them into the shell: a command gets a key
+for its own process with `op run`, or reads one with `op read`. The shell sources the machine-local `~/.bashrc.local`;
+its tracked example holds only references. Service account setup: `~/helm/12-system/tools/op/README.md`.
 
 ```bash
 cp linux/omarchy/.bashrc.local.example ~/.bashrc.local
