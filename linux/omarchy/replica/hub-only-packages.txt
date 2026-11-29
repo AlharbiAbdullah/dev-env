@@ -20,3 +20,10 @@ dotnet-runtime      # laptop: dotnet-runtime-bin
 vi                  # laptop: ex-vi-compat
 xremap-hypr-bin     # laptop: official aarch64 binary in /usr/local/bin
 pipewire-jack       # conflicts with jack2 on the laptop
+
+# VM host for an x86 Windows guest, which the ARM laptop cannot run under KVM
+edk2-ovmf           # not in the ARM repos
+libvirt
+qemu-desktop
+swtpm
+virt-manager
