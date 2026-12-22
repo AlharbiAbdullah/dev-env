@@ -28,7 +28,26 @@ for tool in claude gh; do ln -sfn "$HOME/.local/share/mise/shims/$tool" "$HOME/.
 mkdir -p "$CLAUDE/skills"
 ln -sfn "$ENGINE/harness/claude-code/user-instructions.md"              "$CLAUDE/CLAUDE.md"
 ln -sfn "$ENGINE/harness/claude-code/settings.json"   "$CLAUDE/settings.json"
-echo "  ~/.claude/{hooks,CLAUDE.md,settings.json} -> helm/12-system/engine"
+# ~/.claude/output-styles stays a real dir. A path that is not ours is reported and left alone.
+STYLE="$ENGINE/harness/claude-code/output-styles/rai.md"
+STYLE_LINK="$CLAUDE/output-styles/rai.md"
+style_linked=",output-styles/rai.md"
+if [ -L "$CLAUDE/output-styles" ]; then
+    echo "  !! $CLAUDE/output-styles is a link; skipping the output style link." >&2
+    style_linked=""
+elif [ -L "$STYLE_LINK" ]; then
+    if [ "$(readlink "$STYLE_LINK")" != "$STYLE" ]; then
+        echo "  !! $STYLE_LINK links elsewhere ($(readlink "$STYLE_LINK")); skipping the output style link." >&2
+        style_linked=""
+    fi
+elif [ -e "$STYLE_LINK" ]; then
+    echo "  !! $STYLE_LINK is a real path; skipping the output style link." >&2
+    style_linked=""
+else
+    mkdir -p "$CLAUDE/output-styles"
+    ln -sfn "$STYLE" "$STYLE_LINK"
+fi
+echo "  ~/.claude/{hooks,CLAUDE.md,settings.json$style_linked} -> helm/12-system/engine"
 
 # Auto-memory belongs to Claude Code, which keeps its own folder per project. Older installs linked
 # helm's folder into the vault: drop that link so the tool makes a real folder again.
