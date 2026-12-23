@@ -48,18 +48,7 @@
           "id": "omarchy.tray"
         },
         {
-          "id": "abdullah.agents",
-          "providers": {
-            "claude": {
-              "enabled": false
-            },
-            "codex": {
-              "enabled": false
-            },
-            "fireworks": {
-              "enabled": false
-            }
-          }
+          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.bluetooth"

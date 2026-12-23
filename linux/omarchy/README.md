@@ -14,7 +14,6 @@ Omarchy: the custom theme system was retired 2026-10-04 (`archive/theming/`).
 | `config/hypr/*.lua` | Hyprland overrides (Lua, Omarchy 4 convention): monitor 1440p@100 scale 1, `us,ara` Alt+Shift, gaps/border/blur, personal binds, xremap autostart |
 | `config/omarchy/shell.json` | bar layout + clock format + idle 600/900 |
 | `agents-local` | writes the `pi`, `opencode` and `agy` usage records the Omarchy agents bar panel reads; the stock collectors only cover `claude`, `codex` and `fireworks`. Driven by the `agents-local` timer |
-| `agents-panel-setup.sh`, `agents-panel/` | clones the Omarchy agents panel (`abdullah.agents`) to carry `pi`/`opencode`/`agy`/`AI` marks. The `AI` record gets a model-only layout. `Main.qml`/`Agent.qml` stay symlinked to the package. The patched `Panel.qml` copy is re-applied on every run and after `omarchy update` |
 | `config/{ghostty,xremap,micro,glow,git,fastfetch,opencode}`, `mimeapps.list`, `starship.toml`, `.tmux.conf`, `.bashrc` | carried configs |
 | `systemd/` | the 5 timers + xremap.service (xvfb dropped: nothing scheduled uses it) |
 | `etc/` | sudoers NOPASSWD, xremap udev, 1Password polkit, ollama expose |

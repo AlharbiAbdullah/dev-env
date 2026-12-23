@@ -84,14 +84,9 @@ cp "$HERE/.bashrc"      "$HOME/.bashrc"
 rm -f "$HOME/.tmux.conf"   # one tmux file only: ~/.config/tmux/tmux.conf (2026-09-08)
 cp "$HERE/starship.toml" "$HOME/.config/starship.toml"
 cp -R "$HERE/config/." "$HOME/.config/"
-# Agents panel: clone it so it carries pi/opencode/agy marks, QML symlinked to the package (ruling 2026-10-02).
-"$HERE/agents-panel-setup.sh" || echo "!! agents panel setup failed (clone + marks)"
-chmod +x "$HOME/.config/omarchy/hooks/post-update.d/xremap-input-group" "$HOME/.config/omarchy/hooks/post-update.d/agents-panel"
-# Omarchy agents bar panel: per-harness tabs. The stock collectors only cover claude/codex/fireworks
-# and run from $OMARCHY_PATH/bin, which a user cannot extend; agents-local writes pi/opencode/agy
-# records on its own timer instead, and agents-panel-setup.sh clones the panel to carry their
-# marks (ruling 2026-10-02). Revert: disable agents-local.timer, omarchy plugin remove abdullah.agents,
-# delete ~/.local/state/omarchy/agents/usage/{pi,opencode,agy}.json.
+chmod +x "$HOME/.config/omarchy/hooks/post-update.d/xremap-input-group"
+# The agents bar panel stays the stock omarchy.agents (ruling 2026-12-11): no clone, no patch.
+# agents-local still writes pi/opencode/agy usage records on its own timer.
 cp "$HERE/new-window" "$HERE/focus-mode" "$HERE/backup-drive" "$HERE/agents-local" "$REPO_ROOT/common/bin/keybindings-menu" "$HOME/.local/bin/"
 chmod +x "$HOME/.local/bin"/{new-window,focus-mode,backup-drive,agents-local,keybindings-menu}
 mkdir -p "$HOME/.config/restic"
