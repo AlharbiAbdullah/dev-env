@@ -3,7 +3,7 @@
   // mise and Omarchy own updates. Disable self-updates.
   "update": "disable",
   "share": "disabled",
-  // ChatGPT and OpenCode Go are his subscriptions; nothing else is enabled.
+  // ChatGPT, OpenCode Go and the Google AI plan are his subscriptions; nothing else is enabled.
   "policies": [
     {
       "action": "provider.use",
@@ -19,9 +19,14 @@
       "action": "provider.use",
       "resource": "opencode-go",
       "effect": "allow"
+    },
+    {
+      "action": "provider.use",
+      "resource": "google-ai-plan",
+      "effect": "allow"
     }
   ],
-  "model": "opencode-go/deepseek-v4.1-flash",
+  "model": "google-ai-plan/gemini-4-neon#high",
   "agents": {
     "title": {
       "model": "opencode-go/deepseek-v4.1-flash"

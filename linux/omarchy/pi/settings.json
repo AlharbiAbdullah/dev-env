@@ -1,13 +1,25 @@
 {
-  "defaultProvider": "opencode-go",
-  "defaultModel": "deepseek-v4.1-flash",
+  "defaultProvider": "google-ai-ultra",
+  "defaultModel": "gemini-4-neon",
   "defaultThinkingLevel": "high",
   "enabledModels": [
-    "opencode-go/deepseek-v4.1-flash"
+    "google-ai-ultra/gemini-4-neon",
+    "google-ai-ultra/gemini-helium",
+    "opencode-go/deepseek-v4.1-flash",
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.3-astra",
+    "google-ai-ultra/gemini-3.5-flash-lite",
+    "google-ai-ultra/gemini-4-carbon",
+    "google-ai-ultra/gemini-4-hydrogen"
   ],
   "skills": [
     "!**/.pi/agent/skills/**",
     "!**/skills/synced/**",
     "!**/skills/project-init/templates/**"
+  ],
+  "extensions": [
+    "-extensions/subagent.ts"
   ]
 }
