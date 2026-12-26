@@ -33,6 +33,15 @@ Recover the backup credentials, stage the restore below, and review it before ap
 Then follow the manual logins that `install.sh` prints and the checklist in
 `~/helm/05-projects/completed/omarchy-migration/checklist.md`.
 
+**Orca (manual on both machines).** Use the [stable release](https://github.com/stablyai/orca/releases/latest).
+Verify the published SHA-256. Install the executable AppImage under `~/.local/share/orca-ide/`.
+Use `orca-linux.AppImage` on x86_64 and `orca-linux-arm64.AppImage` on aarch64.
+Use `~/.local/share/applications/orca-ide.desktop` with local absolute Exec, TryExec and Icon paths.
+Keep `%U` on Exec, the bundled `orca-ide.png` icon and `MimeType=x-scheme-handler/orca;`.
+Before any chat, turn off Agent status hooks, public artifact links and agent or CLI skill publishing in each profile.
+Register `orca-ide` and install Orca's `orca-cli` skill for the shared directory, Claude and Antigravity through Orca.
+Use Orca's own in-place updates. Keep profiles and logins local. Pairing requires separate approval.
+
 ## Recover from the encrypted backup
 
 1. Install restic and rclone. Both are declared in `packages/pacman.txt`.

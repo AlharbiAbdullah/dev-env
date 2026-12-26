@@ -112,3 +112,4 @@ The laptop differs only here:
 | xremap | No ARM AUR package: official `aarch64-hypr` binary at `/usr/local/bin/xremap`, with `systemd/xremap.service` here. Also needs `etc/udev/rules.d/99-xremap.rules`, the `uinput` module, the `input` group and a new login |
 | `pipewire-jack` | Skipped: conflicts with `jack2` |
 | `dbeaver`, `harper`, `docker-sbx` | Not in the ARM repos |
+| Orca | Follow the manual Orca entry in the Omarchy README, with `orca-linux-arm64.AppImage`. Keep long jobs and vault publication on the PC. |
