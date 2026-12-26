@@ -1,0 +1,19 @@
+#!/bin/bash
+# Says when the running Linux has the fix for the memory-cleaner bug, so the PC can go back
+# to the stock cleaner. Silent until then. Why: /etc/tmpfiles.d/classic-lru.conf
+[[ -f /etc/tmpfiles.d/classic-lru.conf ]] || exit 0
+
+# 7.3.10-6-omarchy is tag v7.3.10, and 7.4.0-1-omarchy is tag v7.4.
+version=$(uname -r | sed -E 's/^([0-9]+\.[0-9]+)(\.0)?(\.[1-9][0-9]*)?.*/\1\3/')
+code=$(curl -fsS -m 30 "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/mm/page_alloc.c?h=v$version")
+
+if [[ $code != "// SPDX-License-Identifier"* ]]; then
+  echo "Memory cleaner check: could not read the Linux $version source. It retries on the next update."
+  exit 0
+fi
+
+# The bug: with one memory node, as here, nothing restarts a stopped cleaner. The fix drops this.
+grep -qF 'num_node_state(N_MEMORY) > 1' <<<"$code" && exit 0
+
+omarchy-notification-send -u critical "Linux $version may have the memory fix" \
+  "Ask Rai to check it and go back to the stock memory cleaner."

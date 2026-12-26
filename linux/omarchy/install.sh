@@ -166,6 +166,7 @@ step "[8/9] Claude Code"
 step "[9/9] system: udev, polkit, ollama, groups, services, user units"
 sudo install -m 0644 "$HERE/etc/udev/rules.d/99-xremap.rules" /etc/udev/rules.d/99-xremap.rules
 sudo install -m 0644 "$HERE/etc/polkit-1/rules.d/99-1password-unlock.rules" /etc/polkit-1/rules.d/99-1password-unlock.rules
+sudo install -m 0644 "$HERE/etc/tmpfiles.d/classic-lru.conf" /etc/tmpfiles.d/classic-lru.conf   # until the kernel fix; the reason is in the file
 sudo install -d /etc/systemd/system/ollama.service.d
 sudo install -m 0644 "$HERE/etc/systemd/system/ollama.service.d/expose.conf" /etc/systemd/system/ollama.service.d/expose.conf
 sudo install -d /etc/systemd/system/ollama.service.d && printf '[Service]\nEnvironment="OLLAMA_IGPU_ENABLE=1"\n' | sudo tee /etc/systemd/system/ollama.service.d/igpu.conf >/dev/null
