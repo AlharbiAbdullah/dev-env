@@ -1,9 +1,8 @@
 # GitHub release downloads are throttled here; npm serves the same builds fast.
-# allow_builds: claude and opencode do not start without their own install script.
+# allow_builds: claude does not start without its own install script.
 [tool_alias]
 claude = "npm:@anthropic-ai/claude-code"
 codex = "npm:@openai/codex"
-opencode = "npm:@opencode/cli"
 
 [tools]
 claude = { version = "latest", allow_builds = ["@anthropic-ai/claude-code"] }
@@ -12,7 +11,6 @@ d2 = "latest"
 gcloud = "latest"
 gh = "latest"
 node = "26.7.0"
-opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
 pi = "latest"
 vale = "latest"
 

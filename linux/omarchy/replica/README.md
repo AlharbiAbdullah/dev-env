@@ -81,7 +81,7 @@ On the laptop, once `dev-env` and the vault have landed:
 
 ```bash
 ~/dev-env/linux/omarchy/claude-config.sh
-mise install opencode antigravity-cli pi
+mise install antigravity-cli pi
 cd ~/helm
 uv sync --script 12-system/engine/cli/rai
 (cd 12-system/engine/host && uv sync)

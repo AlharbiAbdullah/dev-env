@@ -1,5 +1,5 @@
 [Unit]
-Description=Refresh pi/opencode/agy usage records for the Omarchy agents panel
+Description=Refresh pi/agy usage records for the Omarchy agents panel
 OnFailure=alert@%N.service
 
 [Service]

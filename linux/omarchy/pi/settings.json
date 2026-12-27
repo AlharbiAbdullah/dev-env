@@ -2,10 +2,10 @@
   "defaultProvider": "google-ai-ultra",
   "defaultModel": "gemini-4-neon",
   "defaultThinkingLevel": "high",
+  "hideThinkingBlock": true,
   "enabledModels": [
     "google-ai-ultra/gemini-4-neon",
     "google-ai-ultra/gemini-helium",
-    "opencode-go/deepseek-v4.1-flash",
     "openai-codex/gpt-6-luna",
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6.2-sol",

@@ -13,11 +13,11 @@ Omarchy: the custom theme system was retired 2026-10-04 (`archive/theming/`).
 | `packages/{pacman,aur}.txt` | packages beyond Omarchy's base |
 | `config/hypr/*.lua` | Hyprland overrides (Lua, Omarchy 4 convention): monitor 1440p@100 scale 1, `us,ara` Alt+Shift, gaps/border/blur, personal binds, xremap autostart |
 | `config/omarchy/shell.json` | bar layout + clock format + idle 600/900 |
-| `agents-local` | writes the `pi`, `opencode` and `agy` usage records the Omarchy agents bar panel reads; the stock collectors only cover `claude`, `codex` and `fireworks`. Driven by the `agents-local` timer |
-| `config/{ghostty,xremap,micro,glow,git,fastfetch,opencode}`, `mimeapps.list`, `starship.toml`, `.tmux.conf`, `.bashrc` | carried configs |
+| `agents-local` | writes the `pi` and `agy` usage records the Omarchy agents bar panel reads; the stock collectors only cover `claude`, `codex` and `fireworks`. Driven by the `agents-local` timer |
+| `config/{ghostty,xremap,micro,glow,git,fastfetch}`, `mimeapps.list`, `starship.toml`, `.tmux.conf`, `.bashrc` | carried configs |
 | `systemd/` | the 5 timers + xremap.service (xvfb dropped: nothing scheduled uses it) |
 | `etc/` | sudoers NOPASSWD, xremap udev, 1Password polkit, ollama expose |
-| `claude/`, `claude-config.sh` | Claude Code local files + the 5 vault symlinks + Context7 at user scope + pi/opencode edges |
+| `claude/`, `claude-config.sh` | Claude Code local files + the 5 vault symlinks + Context7 at user scope + pi edge |
 
 Omarchy replaces the Ubuntu layer's waybar, rofi, mako, hypridle/hyprlock, swaybg, hyprpolkitagent and theming.
 Use `Super+Ctrl+,` to mute notifications. The grim/slurp binds stay Ctrl+3/4 to the clipboard.

@@ -86,7 +86,7 @@ cp "$HERE/starship.toml" "$HOME/.config/starship.toml"
 cp -R "$HERE/config/." "$HOME/.config/"
 chmod +x "$HOME/.config/omarchy/hooks/post-update.d/xremap-input-group"
 # The agents bar panel stays the stock omarchy.agents (ruling 2026-12-11): no clone, no patch.
-# agents-local still writes pi/opencode/agy usage records on its own timer.
+# agents-local still writes pi/agy usage records on its own timer.
 cp "$HERE/new-window" "$HERE/focus-mode" "$HERE/backup-drive" "$HERE/agents-local" "$REPO_ROOT/common/bin/keybindings-menu" "$HOME/.local/bin/"
 chmod +x "$HOME/.local/bin"/{new-window,focus-mode,backup-drive,agents-local,keybindings-menu}
 mkdir -p "$HOME/.config/restic"
@@ -141,15 +141,13 @@ fi
 
 # --- [7] dev tools ---
 step "[7/9] dev tools"
-# Node, pi, codex, opencode, gh, claude: one manager, pinned in config/mise/config.toml
+# Node, pi, codex, gh, claude: one manager, pinned in config/mise/config.toml
 # (copied to ~/.config/mise/ in step 4). No nvm, no npm -g, no bun, no curl installers.
 command -v mise >/dev/null || sudo pacman -S --needed --noconfirm mise
 mise install
-# opencode v1 is retired (2026-10-31): drop its installs and config leftovers.
-mise ls opencode 2>/dev/null | awk '$2 ~ /^1\./ {print $2}' | while read -r v; do mise uninstall "opencode@$v" >/dev/null 2>&1 || true; done
-rm -rf "$HOME/.config/opencode/package.json" "$HOME/.config/opencode/package-lock.json" \
-  "$HOME/.config/opencode/node_modules" "$HOME/.config/opencode/bun.lock" "$HOME/.config/opencode/.gitignore" "$HOME/.config/opencode/tui.json" "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/agent" \
-  "$HOME"/.config/opencode/*bak* "$HOME/.local/share/opencode/auth.json"
+# opencode is retired (2026-12-27): drop its installs and config leftovers.
+mise ls opencode 2>/dev/null | awk '{print $2}' | while read -r v; do [ -n "$v" ] && mise uninstall "opencode@$v" >/dev/null 2>&1 || true; done
+rm -rf "$HOME/.config/opencode" "$HOME/.local/share/opencode/auth.json"
 eval "$(mise activate bash --shims)"
 uv python install 3.12 >/dev/null 2>&1 || true
 # uv tools: common/uv-tools.txt is the one list for both machines (real CLIs only; ruff, ty, marimo are per project)
@@ -201,7 +199,7 @@ cat <<MSG
   1. Reboot once (groups, uinput, i2c-dev, xremap).
   2. tailscale up --ssh --hostname linux      (the hub keeps the linux tailnet identity)
   3. claude          -> browser login; then: claude plugin marketplace add jarrodwatts/claude-hud && claude plugin install claude-hud@claude-hud
-  4. 1Password app sign-in, then Settings > Developer > SSH agent; gh auth status; opencode auth login
+  4. 1Password app sign-in, then Settings > Developer > SSH agent; gh auth status
   5. Chrome: sign in, then log in to x.com, substack.com, medium.com (collectors read the Default profile cookies)
   6. restore-backup.sh --target /absolute/new/target   (staging only; inspect before applying)
   7. omarchy update; then restore-backup.sh

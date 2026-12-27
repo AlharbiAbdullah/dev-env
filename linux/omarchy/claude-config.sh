@@ -161,7 +161,7 @@ if [ ! -f "$CLAUDE/settings.local.json" ]; then
     echo "  ~/.claude/settings.local.json (seeded)"
 fi
 
-# pi + opencode edges (same vault).
+# pi edge (same vault).
 mkdir -p "$HOME/.pi/agent/extensions"
 ln -sfn "$RAI/AGENTS.md"                "$HOME/.pi/agent/AGENTS.md"
 ln -sfn "$ENGINE/harness/pi/rai-bridge.ts" "$HOME/.pi/agent/extensions/rai-bridge.ts"
@@ -184,18 +184,11 @@ else
     install -m 0600 "$HERE/pi/settings.json" "$PI_SETTINGS"
 fi
 # Omarchy links every harness to ~/.agents/AGENTS.md (omarchy-agent-instructions). It skips a link
-# that already reaches the same file, so pi and opencode keep theirs.
+# that already reaches the same file, so pi keeps its own.
 mkdir -p "$HOME/.agents"
 sync_vault_skills "$ENGINE/skills"      "$HOME/.agents/skills"
 ln -sfn "$RAI/AGENTS.md"                "$HOME/.agents/AGENTS.md"
 echo "  ~/.pi/agent/AGENTS.md -> helm/03-rai; extensions/rai-bridge.ts,{skills,agents} & ~/.agents/skills -> helm/12-system/engine; {models,mcp}.json -> dev-env"
-mkdir -p "$HOME/.config/opencode/plugin"
-ln -sfn "$RAI/AGENTS.md"                "$HOME/.config/opencode/AGENTS.md"
-ln -sfn "$ENGINE/harness/opencode/rai.ts"  "$HOME/.config/opencode/plugin/rai.ts"
-sync_vault_skills "$ENGINE/skills"      "$HOME/.config/opencode/skills"
-ensure_linkable_dir                     "$HOME/.config/opencode/agents"
-ln -sfn "$ENGINE/agents"                "$HOME/.config/opencode/agents"
-echo "  ~/.config/opencode/AGENTS.md -> helm/03-rai; {plugin/rai.ts,skills,agents} -> helm/12-system/engine"
 AGY_PLUGIN="$HOME/.gemini/config/plugins/rai"
 mkdir -p "$AGY_PLUGIN"
 ln -sfn "$RAI/AGENTS.md"                "$HOME/.gemini/GEMINI.md"
