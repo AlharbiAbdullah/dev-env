@@ -52,11 +52,18 @@ o.bind("ALT + A", "Google Calendar", { webapp = "https://calendar.google.com/" }
 -- I for gemInI: G is GitHub.
 o.bind("ALT + I", "Gemini", { webapp = "https://gemini.google.com/app" })
 -- P for Pi Roam. It runs on the PC, so the PC opens it locally and the laptop
--- opens it over Tailscale. The machine's role picks the address.
-local machine = io.open(os.getenv("HOME") .. "/.config/rai/machine.json", "r")
-local on_pc = machine and machine:read("a"):find('"producer"', 1, true)
-if machine then machine:close() end
-o.bind("ALT + P", "Pi Roam", { webapp = on_pc and "http://127.0.0.1:8799" or "https://pc.tail860b3b.ts.net" })
+-- opens it over Tailscale. The hostname picks the address.
+local function read_hostname()
+  for _, path in ipairs({ "/proc/sys/kernel/hostname", "/etc/hostname" }) do
+    local file = io.open(path, "r")
+    local line = file and file:read("*l")
+    if file then file:close() end
+    local name = line and line:match("^%s*(.-)%s*$")
+    if name and name ~= "" then return name end
+  end
+end
+local pi_roam_url = read_hostname() == "pc" and "http://127.0.0.1:8799" or "https://pc.tail860b3b.ts.net"
+o.bind("ALT + P", "Pi Roam", { webapp = pi_roam_url })
 
 -- Web app windows have no address bar, so ALT+N lifts the page showing in the
 -- focused one into normal Chrome. The script recovers the URL from Chrome's own
