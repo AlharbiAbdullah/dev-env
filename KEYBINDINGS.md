@@ -69,6 +69,7 @@ open. Native apps and web apps share the row so the letter is all you remember.
 | Alt+C | Claude | web app (incognito chat) | bindings.lua |
 | Alt+A | Google Calendar | web app | bindings.lua |
 | Alt+I | Gemini | web app | bindings.lua |
+| Alt+P | Pi Roam | web app | bindings.lua |
 | Alt+N | open the focused web app's page in normal Chrome | script | `common/bin/webapp-open-in-chrome` |
 
 Alt is global, so these win over the terminal. The one real cost is **Alt+B**,
