@@ -26,13 +26,13 @@ case "${1:-}" in
 esac
 
 if hyprctl getoption decoration:dim_inactive | grep -q '^bool: true'; then
-    d 'hl.dsp.window.float({ action = "tile" })'
+    d 'hl.dsp.window.float({ action = "off" })'
     cfg "dim_inactive = false, inactive_opacity = 1.0"
     cfg "blur = { size = 8, passes = 1 }"
 else
     # Size is in pixels (62% x 92% of the focused monitor, logical px).
     read -r mw mh < <(hyprctl monitors -j | jq -r '.[] | select(.focused) | "\(.width / .scale | floor) \(.height / .scale | floor)"')
-    d 'hl.dsp.window.float({ action = "float" })'
+    d 'hl.dsp.window.float({ action = "on" })'
     d "hl.dsp.window.resize({ x = $((mw * 62 / 100)), y = $((mh * 92 / 100)) })"
     d "hl.dsp.window.center()"
     cfg "dim_inactive = true, dim_strength = 0.65, inactive_opacity = 0.85"
