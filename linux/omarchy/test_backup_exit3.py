@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from test_backup_restore import (
+    HERE,
     REAL_RESTIC,
     REAL_UV,
     Machine,
@@ -58,6 +59,32 @@ def unreadable(drive: Machine) -> Iterator[tuple[Path, Path]]:
     blocked_dir.chmod(0o700)
 
 
+@pytest.fixture
+def real_drive(drive: Machine) -> Machine:
+    """Put the installed restic and uv behind backup-drive, on a throwaway local repository."""
+    assert os.geteuid() != 0, "root reads every file, so this proof needs a normal user"
+    assert REAL_RESTIC and REAL_UV, "installed restic and uv are required for the real proof"
+    home, env = drive
+    (home / ".local/bin/restic").write_text(
+        f'#!/bin/bash\necho "$1" >> "$HOME/real-calls"\nexec "{REAL_RESTIC}" "$@"\n'
+    )
+    (home / ".local/bin/uv").unlink()
+    (home / ".local/bin/uv").symlink_to(REAL_UV)
+    env.update(
+        RESTIC_REPOSITORY=str(home.parent / "encrypted-repository"),
+        RESTIC_PASSWORD="fixture-only-test-passphrase",
+        RESTIC_CACHE_DIR=str(home.parent / "cache"),
+    )
+    subprocess.run([REAL_RESTIC, "init"], env=env, capture_output=True, check=True, timeout=30)
+    return home, env
+
+
+def run_backup_raw(env: dict[str, str]) -> subprocess.CompletedProcess[bytes]:
+    """Run backup-drive without decoding its output, which can hold any filename byte."""
+    command = ["bash", str(HERE / "backup-drive")]
+    return subprocess.run(command, env=env, capture_output=True, check=False, timeout=60)
+
+
 def read_state(home: Path, name: str) -> str:
     """Return one of the files backup-drive leaves for the health check and for him."""
     return (home / ".local/state/backup-drive" / name).read_text()
@@ -84,6 +111,8 @@ def test_complete_home_backup_prunes_and_reports_ok(drive: Machine) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     assert restic_steps(home) == ["backup", "backup", "snapshots", "snapshots", "check", "forget"]
     assert read_state(home, "status").endswith(" OK\n")
+    # Without --quiet, JSON mode logs several progress lines a second for the whole backup.
+    assert {"--json", "--quiet"} <= set(calls(home)[0])
 
 
 @pytest.mark.parametrize(
@@ -168,23 +197,32 @@ def test_alert_is_still_sent_when_very_many_paths_are_unreadable(drive: Machine)
     assert "exit 3" in calls(home, "notify-send")[0][-1]
 
 
-def test_real_restic_partial_backup_is_kept_checked_and_reported(
-    drive: Machine, unreadable: tuple[Path, Path]
-) -> None:
-    assert os.geteuid() != 0, "root reads every file, so this proof needs a normal user"
-    assert REAL_RESTIC and REAL_UV, "installed restic and uv are required for the real proof"
+def test_plain_error_lines_between_json_lines_are_still_named(drive: Machine) -> None:
     home, env = drive
-    (home / ".local/bin/restic").write_text(
-        f'#!/bin/bash\necho "$1" >> "$HOME/real-calls"\nexec "{REAL_RESTIC}" "$@"\n'
+    (home / "home-backup-output").write_bytes(
+        b'{"message_type":"error","error":{"message":"m"},"during":"archival","item":"/src/a"}\n'
+        b"error: open /src/b\r\xff: permission denied\n"
+        b'{"message_type":"error","during":"archival","error":{"message":"no item"},"item":""}\n'
+        b'{"message_type":"err\n7\n'
     )
-    (home / ".local/bin/uv").unlink()
-    (home / ".local/bin/uv").symlink_to(REAL_UV)
-    env.update(
-        RESTIC_REPOSITORY=str(home.parent / "encrypted-repository"),
-        RESTIC_PASSWORD="fixture-only-test-passphrase",
-        RESTIC_CACHE_DIR=str(home.parent / "cache"),
-    )
-    subprocess.run([REAL_RESTIC, "init"], env=env, capture_output=True, check=True, timeout=30)
+    result = run_backup_raw({**env, "HOME_BACKUP_EXIT": "3"})
+    assert result.returncode == 1
+    assert "unreadable: /src/a, /src/b\\r\ufffd, no item;" in read_failure(home)
+
+
+def test_status_keeps_exit_3_when_the_log_cannot_be_parsed(drive: Machine) -> None:
+    home, env = drive
+    (home / ".local/bin/uv").write_text("#!/bin/bash\nexit 1\n")
+    result = run_script("backup-drive", {**env, "HOME_BACKUP_EXIT": "3"})
+    assert result.returncode == 1
+    message = read_failure(home)
+    assert "exit 3" in message and "see last-run.log" in message
+
+
+def test_real_restic_partial_backup_is_kept_checked_and_reported(
+    real_drive: Machine, unreadable: tuple[Path, Path]
+) -> None:
+    home, env = real_drive
     result = run_script("backup-drive", env)
     assert result.returncode == 1, result.stdout + result.stderr
     steps = (home / "real-calls").read_text().split()
@@ -193,6 +231,33 @@ def test_real_restic_partial_backup_is_kept_checked_and_reported(
     assert "exit 3" in message
     listed = message.split("unreadable: ")[1].split(";")[0].split(", ")
     assert sorted(listed) == sorted(str(path) for path in unreadable)
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [
+        pytest.param(b"line\nfeed", r"line\nfeed", id="LF"),
+        pytest.param(b"carriage\rreturn", r"carriage\rreturn", id="CR"),
+        # restic itself replaces a byte that is not UTF-8 with U+FFFD in its JSON.
+        pytest.param(b"bad\xffbyte", "bad\ufffdbyte", id="invalid-UTF-8"),
+        pytest.param(b"colon: a\nb: c", r"colon: a\nb: c", id="LF-and-colons"),
+        pytest.param("next\x85sep\u2028end".encode(), r"next\x85sep\u2028end", id="unicode-breaks"),
+        pytest.param(rb"literal\n", r"literal\\n", id="backslash"),
+        pytest.param("ملف".encode(), "ملف", id="arabic"),
+    ],
+)
+def test_real_restic_odd_filename_is_named_whole_on_one_utf8_line(
+    real_drive: Machine, name: bytes, shown: str
+) -> None:
+    home, env = real_drive
+    blocked = home / "work" / os.fsdecode(name)
+    blocked.write_text("unreadable fixture\n")
+    blocked.chmod(0)
+    result = run_backup_raw(env)
+    assert result.returncode == 1, result.stdout + result.stderr
+    status = (home / ".local/state/backup-drive/status").read_bytes().decode("utf-8")
+    assert len(status.splitlines()) == 1, status
+    assert f"unreadable: {home}/work/{shown}; forget and prune skipped" in read_failure(home)
 
 
 if __name__ == "__main__":

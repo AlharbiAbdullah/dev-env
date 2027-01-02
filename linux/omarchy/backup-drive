@@ -32,15 +32,33 @@ for f in "${FOLDERS[@]}"; do
   if [ -d "$HOME/$f" ]; then paths+=("$HOME/$f"); else missing+=("$f"); fi
 done
 [ ${#missing[@]} -eq 0 ] || fail "listed folders are missing: ${missing[*]}"
-restic backup "${paths[@]}" --exclude-file="$HOME/.config/restic/excludes.txt" --exclude-caches --tag weekly --tag home-state --one-file-system 2>&1 | tee -a "$LOG"
+# JSON names each unreadable path whole, even with a line break in it. Quiet drops its progress lines.
+restic backup "${paths[@]}" --json --quiet --exclude-file="$HOME/.config/restic/excludes.txt" --exclude-caches --tag weekly --tag home-state --one-file-system 2>&1 | tee -a "$LOG"
 codes=("${PIPESTATUS[@]}")
 # Exit 3: restic saved a snapshot but could not read some files. Go on, skip the prune, fail at the end.
 if [ "${codes[*]}" = "3 0" ]; then
-  # The log holds only the home backup so far. A line in an unknown shape is named as it is.
-  mapfile -t unreadable < <(sed -nE 's#^error: [^/]*(/.*): [^:]*$#\1#p; t; s#^error: ##p' "$LOG")
-  [ ${#unreadable[@]} -gt 0 ] || unreadable=("not named by restic, see last-run.log")
-  partial="home backup restic exit 3, unreadable: $(printf '%s, ' "${unreadable[@]}")"
-  partial="${partial%, }"
+  # The log holds only the home backup so far. A plain error in an unknown shape is named as it is.
+  # Escape what could break the one-line UTF-8 status: control characters, line separators, bad bytes.
+  unreadable=$(uv run --no-project --python 3.12 python -c '
+import json, re, sys
+names = []
+for raw in sys.stdin.buffer:
+    line = raw.decode(errors="replace").removesuffix("\n")
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        if line.startswith("error: "):
+            path = re.match(r"error: [^/]*(/.*): [^:]*$", line)
+            names.append(path[1] if path else line.removeprefix("error: "))
+        continue
+    # The scan reports a folder that the archival pass reports again.
+    if isinstance(entry, dict) and entry.get("message_type") == "error" and entry.get("during") != "scan":
+        names.append(entry.get("item") or entry["error"]["message"])
+text = ", ".join(names) or "not named by restic, see last-run.log"
+safe = (c if c.isprintable() and c != "\\" else c.encode("unicode_escape").decode() for c in text)
+sys.stdout.buffer.write("".join(safe).encode())
+' < "$LOG") || unreadable="names could not be read, see last-run.log"
+  partial="home backup restic exit 3, unreadable: $unreadable"
   log "$partial" || fail "cannot write backup log"
 elif [ "${codes[*]}" != "0 0" ]; then
   fail "home backup restic exit ${codes[0]}, log tee exit ${codes[1]}"
