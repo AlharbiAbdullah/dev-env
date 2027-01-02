@@ -16,10 +16,7 @@ from pathlib import Path
 import pytest
 
 BACKUP = Path(__file__).with_name("backup-drive")
-MAINTENANCE = (
-    Path(__file__).resolve().parents[3]
-    / "helm/12-system/engine/jobs/maintenance/run-maintenance.sh"
-)
+MAINTENANCE = Path.home() / "helm/12-system/engine/jobs/maintenance/run-maintenance.sh"
 GATE = """
 touch "$HOME/$RUN_ID.enter"
 while [ ! -e "$HOME/$RUN_ID.release" ]; do sleep 0.02; done

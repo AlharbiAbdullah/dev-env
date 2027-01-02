@@ -7,7 +7,13 @@ STATE="$HOME/.local/state/backup-drive"; mkdir -p "$STATE"
 LOG="$STATE/last-run.log"
 FOLDERS=(dev-env personal playground projects keep work helm .ssh .config .local/state/rai .local/state/rai-maintenance .local/state/news-digest .local/share/rai/transcripts)
 log(){ printf '%s %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG"; }
-fail(){ log "FAIL: $*"; echo "$(date +%F) FAIL $*" > "$STATE/status"; notify-send -u critical 'Backup to Google Drive FAILED' "$*" 2>/dev/null; exit 1; }
+partial=""  # Set when the home backup skipped unreadable files. Every later failure names it too.
+fail(){
+  local msg="$*${partial:+; $partial}"
+  log "FAIL: $msg"; echo "$(date +%F) FAIL $msg" > "$STATE/status"
+  # Cut the alert: an argument over 128 KiB would stop notify-send from starting.
+  notify-send -u critical 'Backup to Google Drive FAILED' "${msg:0:1000}" 2>/dev/null; exit 1
+}
 
 # Share the coordinator's lock for the whole job, including check and prune.
 # Keep the file: unlinking it would let another process lock a different inode.
@@ -26,8 +32,19 @@ for f in "${FOLDERS[@]}"; do
   if [ -d "$HOME/$f" ]; then paths+=("$HOME/$f"); else missing+=("$f"); fi
 done
 [ ${#missing[@]} -eq 0 ] || fail "listed folders are missing: ${missing[*]}"
-restic backup "${paths[@]}" --exclude-file="$HOME/.config/restic/excludes.txt" --exclude-caches --tag weekly --tag home-state --one-file-system 2>&1 | tee -a "$LOG" \
-  || fail "home backup or logging exited non-zero"
+restic backup "${paths[@]}" --exclude-file="$HOME/.config/restic/excludes.txt" --exclude-caches --tag weekly --tag home-state --one-file-system 2>&1 | tee -a "$LOG"
+codes=("${PIPESTATUS[@]}")
+# Exit 3: restic saved a snapshot but could not read some files. Go on, skip the prune, fail at the end.
+if [ "${codes[*]}" = "3 0" ]; then
+  # The log holds only the home backup so far. A line in an unknown shape is named as it is.
+  mapfile -t unreadable < <(sed -nE 's#^error: [^/]*(/.*): [^:]*$#\1#p; t; s#^error: ##p' "$LOG")
+  [ ${#unreadable[@]} -gt 0 ] || unreadable=("not named by restic, see last-run.log")
+  partial="home backup restic exit 3, unreadable: $(printf '%s, ' "${unreadable[@]}")"
+  partial="${partial%, }"
+  log "$partial" || fail "cannot write backup log"
+elif [ "${codes[*]}" != "0 0" ]; then
+  fail "home backup restic exit ${codes[0]}, log tee exit ${codes[1]}"
+fi
 
 log "machine-state backup" || fail "cannot write backup log"
 # restic discards the stream if sudo or tar fails. No plaintext archive is staged.
@@ -47,6 +64,11 @@ print(max(times).astimezone().date().isoformat() if times else "")
 done
 
 restic check 2>&1 | tee -a "$LOG" || fail "restic check or logging reported errors"
+
+if [ -n "$partial" ]; then
+  reason="$partial; forget and prune skipped"; partial=""
+  fail "$reason"
+fi
 
 log "forget + prune (keep 4 weekly, 12 monthly, all yearly)" || fail "cannot write backup log"
 restic forget --keep-weekly 4 --keep-monthly 12 --keep-yearly unlimited --prune 2>&1 | tee -a "$LOG" \
