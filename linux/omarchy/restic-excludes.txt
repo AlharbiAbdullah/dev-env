@@ -50,6 +50,8 @@ ollama
 # --- rai state: the chromadb backup is a temporary copy; runtime is per-session scratch
 $HOME/.local/state/rai/chromadb-backup-*
 $HOME/.local/state/rai/runtime
+# mirsad-demo-live container storage: rebuildable and owned by container UIDs
+$HOME/.local/state/rai/mirsad-demo-live/runtime
 # overlayfs work folders left by test sandboxes: always empty, mode 000, unreadable
 $HOME/.local/state/rai/goals/**/*work/work
 # --- rebuildable browser and editor caches (retain settings and session state)
